@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>カラオケ音域アプリ</title>
+  <style>
+    body { font-family: sans-serif; font-size: 20px; margin: 25px; }
+    input { font-size:25px; width: 50%; }
+    section { margin-bottom: 65px; }
+    label, select, input, button { font-size: 30px; margin: 5px; }
+    .note-select { width: 140px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 5px; text-align: left; }
+    .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
+    .hidden { display: none; }
+    .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
+  </style>
+</head>
+<body>
+  <h1>カラオケ音域アプリ</h1>
+
+  <!-- ① 自分の音域を登録 -->
+  <section id="section-range">
+    <h2>① 自分の音域を登録</h2>
+    <div class="gender-buttons">
+      <button onclick="setPreset('male')">男性</button>
+      <button onclick="setPreset('female')">女性</button>
+    </div>
+    <div>
+      <h3>らくらく出せる音域</h3>
+      最低音:
+      <select id="easyMin" class="note-select"></select>
+      最高音:
+      <select id="easyMax" class="note-select"></select>
+    </div>
+    <div>
+      <h3>ギリギリ出せる音域</h3>
+      最低音:
+      <select id="hardMin" class="note-select"></select>
+      最高音:
+      <select id="hardMax" class="note-select"></select>
+    </div>
+<div style="margin-top: 25px;" id="noteButtons"></div>
+
+  </section>
+
+  <!-- ② 曲データを登録 -->
+  <section id="section-register">
+    <h2>② 曲のデータを登録</h2>
+    <div>
+      曲名: <input id="title" /><br>
+      フリガナ: <input id="furigana"><br>
+      作曲者: <input id="composer" />
+    </div>
+    <div>
+      タグ1: <input id="tag1" /><br>
+      タグ2: <input id="tag2" /><br>
+      タグ3: <input id="tag3" />
+    </div>
+    <div>
+      <h3>通常音域</h3>
+      最低音: <input id="normalLow" placeholder="例: A#3" /><br>
+      最高音: <input id="normalHigh" placeholder="例: G5" />
+    </div>
+    <div>
+      <h3>オク下込み音域</h3>
+      最低音: <input id="lowLow" placeholder="例: C4" /><br>
+      最高音: <input id="lowHigh" placeholder="例: B#4" />
+    </div>
+    <button onclick="addSong()">曲を登録</button>
+  </section>
+
+  <!-- ③ 曲の検索 -->
+  <section id="section-search">
+    <h2>③ 登録された曲の検索</h2>
+    検索: <input id="search" oninput="filterSongs()" />
+    <div class="toggle-button" onclick="toggleList()">リスト▼</div>
+    <div id="songListContainer" class="hidden">
+      <table id="songList">
+        <thead>
+          <tr><th>曲名</th><th>作曲者</th><th>タグ</th><th>音域</th><th>削除</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ④ おすすめキー表示 -->
+  <section id="section-key">
+    <h2>④ おすすめキー表示</h2>
+    <div id="recommendedKeys"></div>
+  </section>
+
+  <script>
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+
+    // 各音の周波数（MIDI ノート番号を Hz に変換）
+    const noteFrequencies = {
+      "C4": 261.63, "C#4": 277.18, "D4": 293.66, "D#4": 311.13, "E4": 329.63,
+      "F4": 349.23, "F#4": 369.99, "G4": 392.00, "G#4": 415.30, "A4": 440.00,
+      "A#4": 466.16, "B4": 493.88
+    };
+
+    // 音を鳴らす関数
+    function playNote(freq) {
+      const osc = context.createOscillator();
+      osc.type = "sine";  // 正弦波
+      osc.frequency.value = freq;
+      osc.connect(context.destination);
+      osc.start();
+      osc.stop(context.currentTime + 0.5); // 0.5秒後に停止
+    }
+
+    // ボタンを動的に生成
+    const buttonContainer = document.getElementById("noteButtons");
+
+    Object.keys(noteFrequencies).forEach(note => {
+      const btn = document.createElement("button");
+      btn.textContent = note;
+      btn.onclick = () => playNote(noteFrequencies[note]);
+      buttonContainer.appendChild(btn);
+    });
+
+
+    const notes = [
+      "G2","G#2","A2","A#2","B2","C3","C#3","D3","D#3","E3","F3","F#3",
+      "G3","G#3","A3","A#3","B3","C4","C#4","D4","D#4","E4","F4","F#4",
+      "G4","G#4","A4","A#4","B4","C5","C#5","D5","D#5","E5","F5","F#5",
+      "G5","G#5","A5","A#5","B5","C6"
+    ];
+
+    // ノートセレクト作成
+    ["easyMin", "easyMax", "hardMin", "hardMax"].forEach(id => {
+      const select = document.getElementById(id);
+      notes.forEach(note => {
+        const opt = document.createElement("option");
+        opt.value = opt.text = note;
+        select.appendChild(opt);
+      });
+    });
+
+    // プリセット設定
+    function setPreset(type) {
+      if (type === "male") {
+        easyMin.value = "C3"; easyMax.value = "C5";
+        hardMin.value = "G2"; hardMax.value = "D5";
+      } else {
+        easyMin.value = "G3"; easyMax.value = "E5";
+        hardMin.value = "F3"; hardMax.value = "F5";
+      }
+      saveRange();
+    }
+
+    // 保存/読み込み
+    function saveRange() {
+      localStorage.setItem("range", JSON.stringify({
+        easyMin: easyMin.value, easyMax: easyMax.value,
+        hardMin: hardMin.value, hardMax: hardMax.value
+      }));
+    }
+
+    function loadRange() {
+      const r = JSON.parse(localStorage.getItem("range"));
+      if (!r) return;
+      easyMin.value = r.easyMin; easyMax.value = r.easyMax;
+      hardMin.value = r.hardMin; hardMax.value = r.hardMax;
+    }
+
+    easyMin.onchange = easyMax.onchange = hardMin.onchange = hardMax.onchange = saveRange;
+
+    // 曲データ登録
+    function addSong() {
+      const song = {
+        title: title.value.trim(),
+        furigana: furigana.value.trim(),
+        composer: composer.value.trim(),
+        tags: [tag1.value.trim(), tag2.value.trim(), tag3.value.trim()].filter(t => t),
+        normalLow: normalLow.value.trim(),
+        normalHigh: normalHigh.value.trim(),
+        lowLow: lowLow.value.trim(),
+        lowHigh: lowHigh.value.trim(),
+        memo: ""
+      };
+      const songs = getSongs();
+      songs.push(song);
+      saveSongs(songs);
+      filterSongs();
+      clearInputs();
+    }
+
+    function clearInputs() {
+      title.value = furigana.value = composer.value = tag1.value = tag2.value = tag3.value = "";
+      normalLow.value = normalHigh.value = lowLow.value = lowHigh.value = "";
+    }
+
+    function saveSongs(songs) {
+      localStorage.setItem("songs", JSON.stringify(songs));
+    }
+
+    function saveMemo(title) {
+      const songs = getSongs();
+      const song = songs.find(s => s.title === title);
+      if (!song) return;
+      song.memo = document.getElementById(`memo-${title}`).value;
+      saveSongs(songs);
+    }
+
+    function getSongs() {
+      return JSON.parse(localStorage.getItem("songs") || "[]");
+    }
+
+    // 並び順
+    function songSort(a, b) {
+      const normalize = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const aKey = normalize(a.furigana || a.title);
+      const bKey = normalize(b.furigana || b.title);
+      return aKey.localeCompare(bKey, 'ja');
+    }
+
+    function filterSongs() {
+      const query = search.value.trim().toLowerCase();
+      const tbody = document.querySelector("#songList tbody");
+      tbody.innerHTML = "";
+      getSongs().sort(songSort).forEach((s, i) => {
+        const keywords = [s.title, s.composer, ...s.tags].join(" ").toLowerCase();
+        if (query && !keywords.includes(query)) return;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.title}</td>
+          <td>${s.composer}</td>
+          <td>${s.tags.join(", ")}</td>
+          <td>${s.normalLow} ( ${s.lowLow} ) - ${s.normalHigh} ( ${s.lowHigh} )</td>
+          <td><button onclick="deleteSong('${s.title}')">削除</button></td>`;
+        tr.onclick = e => {
+          if (e.target.tagName === "BUTTON") return;
+          showRecommended(s);
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteSong(title) {
+      let songs = getSongs();
+      songs = songs.filter(song => song.title !== title); // タイトルをキーにして削除
+      saveSongs(songs);
+      filterSongs();
+    }
+
+    // おすすめキー計算
+    function semitone(note) {
+      return notes.indexOf(note);
+    }
+
+    function calcKey(song, min, max) {
+      const sMin = semitone(song.lowLow), sMax = semitone(song.lowHigh);
+      const rangeMin = semitone(min), rangeMax = semitone(max);
+      if (sMin === -1 || sMax === -1) return "不明";
+
+      let bestShift = 0, bestScore = Infinity;
+      for (let shift = -6; shift <= 6; shift++) {
+        const tMin = sMin + shift, tMax = sMax + shift;
+        let score;
+        if (tMin >= semitone(easyMin.value) && tMax <= semitone(easyMax.value)) {
+          score = Math.abs(shift);
+        } else if (tMin >= semitone(hardMin.value) && tMax <= semitone(hardMax.value)) {
+          score = Math.abs(shift) + 10;
+        } else {
+          const overLow = Math.max(0, semitone(hardMin.value) - tMin);
+          const overHigh = Math.max(0, tMax - semitone(hardMax.value));
+          score = overLow + overHigh + 20;
+        }
+        if (score < bestScore) {
+          bestScore = score;
+          bestShift = shift;
+        }
+      }
+      return bestShift === 0 ? "原曲キー" : (bestShift > 0 ? `＋${bestShift}` : `${bestShift}`);
+    }
+
+    function showRecommended(song) {
+      const easyMinNote = easyMin.value;
+      const easyMaxNote = easyMax.value;
+      const hardMinNote = hardMin.value;
+      const hardMaxNote = hardMax.value;
+      const result = `
+        <p><b>${song.title}</b> のおすすめキー</p>
+        <p>通常音域：${calcKey({lowLow: song.normalLow, lowHigh: song.normalHigh}, easyMinNote, easyMaxNote)}</p>
+        <p>オク下込み音域：${calcKey(song, easyMinNote, easyMaxNote)}</p>
+        <textarea style="font-size: 25px; width:100%;" id="memo-${song.title}" maxlength="100" rows="4"
+            onchange="saveMemo('${song.title}')" placeholder="メモを入力" >${song.memo || ""}</textarea>
+      `;
+      recommendedKeys.innerHTML = result;
+    }
+
+    function toggleList() {
+      songListContainer.classList.toggle("hidden");
+    }
+
+    loadRange();
+    filterSongs();
+
+    window.onload = function() {
+      songListContainer.classList.add("hidden");
+    }
+
+  </script>
+</body>
+</html>
