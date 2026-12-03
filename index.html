@@ -354,6 +354,8 @@
     function showRecommended(song) {
       const easyMinNote = easyMin.value;
       const easyMaxNote = easyMax.value;
+      const hardMinNote = hardMin.value;
+      const hardMaxNote = hardMax.value;
       const intro = song.introNotes || [];
       const hasIntro = intro.length === 3;
 
@@ -362,10 +364,9 @@
         <p>通常音域：${calcKey({lowLow: song.normalLow, lowHigh: song.normalHigh}, easyMinNote, easyMaxNote)}</p>
         <p>オク下込み音域：${calcKey(song, easyMinNote, easyMaxNote)}</p>
         <div style="margin-top: 20px;">
-          <h3>歌い出し試聴</h3>
+          <h3>歌い出し</h3>
           ${hasIntro ? `
-            <p>登録音：${intro.join(" → ")}</p>
-            <label for="introKeyShift">試聴するキー（原曲キーからの変更）</label>
+            <label for="introKeyShift">試聴するキー</label>
             <select id="introKeyShift" class="note-select">
               ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
                 const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
