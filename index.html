@@ -260,8 +260,11 @@
     }
 
     function deleteSong(title) {
+      if (!confirm(`「${title}」を削除しますか？`)) {
+        return;
+      }
       let songs = getSongs();
-      songs = songs.filter(song => song.title !== title); // タイトルをキーにして削除
+      songs = songs.filter(song => song.title !== title);
       saveSongs(songs);
       filterSongs();
     }
