@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+  
 <head>
   <meta charset="UTF-8" />
   <title>カラオケ音域アプリ</title>
@@ -16,6 +17,7 @@
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
   </style>
 </head>
+  
 <body>
   <h1>カラオケ音域アプリ</h1>
 
@@ -90,6 +92,22 @@
     <h2>④ おすすめキー表示</h2>
     <div id="recommendedKeys"></div>
   </section>
+
+  <!-- ⑤ バックアップ・復元 -->
+  <section id="section-backup">
+    <h2>⑤ バックアップ・復元</h2>
+    <button onclick="backupData()">バックアップを保存</button>
+    <div>
+      <p>バックアップファイルから復元</p>
+      <input
+        type="file"
+        id="restoreFile"
+        accept=".json,application/json"
+      />
+      <button onclick="restoreData()">復元する</button>
+    </div>
+  </section>
+  
 
   <script>
     const context = new (window.AudioContext || window.webkitAudioContext)();
@@ -301,6 +319,75 @@
 
     window.onload = function() {
       songListContainer.classList.add("hidden");
+    }
+
+    // バックアップを保存する
+    function backupData() {
+      const backup = {
+        version: 1,
+        date: new Date().toISOString(),
+        range: JSON.parse(localStorage.getItem("range") || "null"),
+        songs: getSongs()
+      };
+
+      const json = JSON.stringify(backup, null, 2);
+      const blob = new Blob([json], {
+        type: "application/json"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+
+      a.href = url;
+      a.download = "karaoke-backup.json";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    // バックアップから復元する
+    function restoreData() {
+      const file = document.getElementById("restoreFile").files[0];
+
+      if (!file) {
+        alert("バックアップファイルを選択してください。");
+        return;
+      }
+
+      if (!confirm("現在のデータを上書きして復元しますか？")) {
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        try {
+          const backup = JSON.parse(e.target.result);
+
+          if (
+            backup.version !== 1 ||
+            !Array.isArray(backup.songs) ||
+            !backup.range ||
+            typeof backup.range !== "object"
+          ) {
+            throw new Error("形式が正しくありません");
+          }
+
+          localStorage.setItem("songs", JSON.stringify(backup.songs));
+          localStorage.setItem("range", JSON.stringify(backup.range));
+
+          loadRange();
+          filterSongs();
+
+          document.getElementById("recommendedKeys").innerHTML = "";
+
+          alert("復元が完了しました！");
+        } catch (error) {
+          alert("ファイルを読み込めませんでした。正しいバックアップファイルか確認してください。");
+        }
+      };
+
+      reader.readAsText(file);
     }
 
   </script>
