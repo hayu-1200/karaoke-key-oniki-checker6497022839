@@ -71,6 +71,12 @@
       最低音: <input id="lowLow" placeholder="例: C4" /><br>
       最高音: <input id="lowHigh" placeholder="例: B#4" />
     </div>
+    <div>
+      <h3>歌い出し</h3>
+      <select id="introNote1" class="note-select"><option value="">未登録</option></select>
+      <select id="introNote2" class="note-select"><option value="">未登録</option></select>
+      <select id="introNote3" class="note-select"><option value="">未登録</option></select>
+    </div>
     <button onclick="addSong()">曲を登録</button>
   </section>
 
@@ -82,7 +88,7 @@
     <div id="songListContainer" class="hidden">
       <table id="songList">
         <thead>
-          <tr><th>曲名</th><th>作曲者</th><th>タグ</th><th>音域</th><th>削除</th></tr>
+          <tr><th>曲名</th><th>作曲者</th><th>タグ</th><th>音域</th><th>歌い出し</th><th>削除</th></tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -114,40 +120,51 @@
   <script>
     const context = new (window.AudioContext || window.webkitAudioContext)();
 
-    // 各音の周波数（MIDI ノート番号を Hz に変換）
-    const noteFrequencies = {
-      "C4": 261.63, "C#4": 277.18, "D4": 293.66, "D#4": 311.13, "E4": 329.63,
-      "F4": 349.23, "F#4": 369.99, "G4": 392.00, "G#4": 415.30, "A4": 440.00,
-      "A#4": 466.16, "B4": 493.88
+    // 音名とMIDIノート番号・周波数を相互変換する関数
+    const pitchClasses = {
+      "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5,
+      "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11
     };
 
-    // 音を鳴らす関数
+    function noteToMidi(note) {
+      const match = /^([A-G])(#?)(-?\d+)$/.exec(note || "");
+      if (!match) return null;
+      const pitch = match[1] + match[2];
+      if (!(pitch in pitchClasses)) return null;
+      const octave = Number(match[3]);
+      return (octave + 1) * 12 + pitchClasses[pitch];
+    }
+
+    function midiToFrequency(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
     function playNote(freq) {
+      context.resume();
       const osc = context.createOscillator();
-      osc.type = "sine";  // 正弦波
+      osc.type = "sine";
       osc.frequency.value = freq;
       osc.connect(context.destination);
       osc.start();
-      osc.stop(context.currentTime + 0.5); // 0.5秒後に停止
+      osc.stop(context.currentTime + 0.5);
     }
 
-    // ボタンを動的に生成
-    const buttonContainer = document.getElementById("noteButtons");
-
-    Object.keys(noteFrequencies).forEach(note => {
-      const btn = document.createElement("button");
-      btn.textContent = note;
-      btn.onclick = () => playNote(noteFrequencies[note]);
-      buttonContainer.appendChild(btn);
-    });
-
-
+    // 音域選択用の音名一覧（既存の音域判定で使用）
     const notes = [
       "G2","G#2","A2","A#2","B2","C3","C#3","D3","D#3","E3","F3","F#3",
       "G3","G#3","A3","A#3","B3","C4","C#4","D4","D#4","E4","F4","F#4",
       "G4","G#4","A4","A#4","B4","C5","C#5","D5","D#5","E5","F5","F#5",
       "G5","G#5","A5","A#5","B5","C6"
     ];
+
+    // 既存の確認用電子音ボタン（C4〜B4）
+    const buttonContainer = document.getElementById("noteButtons");
+    ["C4","C#4","D4","D#4","E4","F4","F#4","G4","G#4","A4","A#4","B4"].forEach(note => {
+      const btn = document.createElement("button");
+      btn.textContent = note;
+      btn.onclick = () => playNote(midiToFrequency(noteToMidi(note)));
+      buttonContainer.appendChild(btn);
+    });
 
     // ノートセレクト作成
     ["easyMin", "easyMax", "hardMin", "hardMax"].forEach(id => {
@@ -156,6 +173,23 @@
         const opt = document.createElement("option");
         opt.value = opt.text = note;
         select.appendChild(opt);
+      });
+    });
+
+    // 歌い出し用の選択肢（C3〜B4の2オクターブ）
+    const introNotes = [];
+    for (let midi = noteToMidi("C3"); midi <= noteToMidi("B4"); midi++) {
+      const octave = Math.floor(midi / 12) - 1;
+      const pitchName = Object.keys(pitchClasses).find(name => pitchClasses[name] === midi % 12);
+      introNotes.push(`${pitchName}${octave}`);
+    }
+
+    ["introNote1", "introNote2", "introNote3"].forEach(id => {
+      const select = document.getElementById(id);
+      introNotes.forEach(note => {
+        const option = document.createElement("option");
+        option.value = option.textContent = note;
+        select.appendChild(option);
       });
     });
 
@@ -190,6 +224,18 @@
 
     // 曲データ登録
     function addSong() {
+      const selectedIntroNotes = [
+        document.getElementById("introNote1").value,
+        document.getElementById("introNote2").value,
+        document.getElementById("introNote3").value
+      ];
+
+      const introCount = selectedIntroNotes.filter(note => note !== "").length;
+      if (introCount !== 0 && introCount !== 3) {
+        alert("歌い出しを登録する場合は、3音すべて選択してください。");
+        return;
+      }
+
       const song = {
         title: title.value.trim(),
         furigana: furigana.value.trim(),
@@ -199,6 +245,7 @@
         normalHigh: normalHigh.value.trim(),
         lowLow: lowLow.value.trim(),
         lowHigh: lowHigh.value.trim(),
+        introNotes: selectedIntroNotes,
         memo: ""
       };
       const songs = getSongs();
@@ -211,6 +258,9 @@
     function clearInputs() {
       title.value = furigana.value = composer.value = tag1.value = tag2.value = tag3.value = "";
       normalLow.value = normalHigh.value = lowLow.value = lowHigh.value = "";
+      document.getElementById("introNote1").value = "";
+      document.getElementById("introNote2").value = "";
+      document.getElementById("introNote3").value = "";
     }
 
     function saveSongs(songs) {
@@ -250,6 +300,7 @@
           <td>${s.composer}</td>
           <td>${s.tags.join(", ")}</td>
           <td>${s.normalLow} ( ${s.lowLow} ) - ${s.normalHigh} ( ${s.lowHigh} )</td>
+          <td>${(s.introNotes || []).join(" → ") || "—"}</td>
           <td><button onclick="deleteSong('${s.title}')">削除</button></td>`;
         tr.onclick = e => {
           if (e.target.tagName === "BUTTON") return;
@@ -303,16 +354,63 @@
     function showRecommended(song) {
       const easyMinNote = easyMin.value;
       const easyMaxNote = easyMax.value;
-      const hardMinNote = hardMin.value;
-      const hardMaxNote = hardMax.value;
+      const intro = song.introNotes || [];
+      const hasIntro = intro.length === 3;
+
       const result = `
         <p><b>${song.title}</b> のおすすめキー</p>
         <p>通常音域：${calcKey({lowLow: song.normalLow, lowHigh: song.normalHigh}, easyMinNote, easyMaxNote)}</p>
         <p>オク下込み音域：${calcKey(song, easyMinNote, easyMaxNote)}</p>
+        <div style="margin-top: 20px;">
+          <h3>歌い出し試聴</h3>
+          ${hasIntro ? `
+            <p>登録音：${intro.join(" → ")}</p>
+            <label for="introKeyShift">試聴するキー（原曲キーからの変更）</label>
+            <select id="introKeyShift" class="note-select">
+              ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
+                const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
+                return `<option value="${shift}">${label}</option>`;
+              }).join("")}
+            </select>
+            <button id="playIntroButton">▶ 再生</button>
+          ` : `<p>歌い出しは登録されていません。</p>`}
+        </div>
         <textarea style="font-size: 25px; width:100%;" id="memo-${song.title}" maxlength="100" rows="4"
             onchange="saveMemo('${song.title}')" placeholder="メモを入力" >${song.memo || ""}</textarea>
       `;
       recommendedKeys.innerHTML = result;
+
+      if (hasIntro) {
+        document.getElementById("playIntroButton").onclick = () => {
+          const shift = Number(document.getElementById("introKeyShift").value);
+          playIntroNotes(intro, shift);
+        };
+      }
+    }
+
+    // 登録した3音を、指定した半音数だけ移調して順番に再生する
+    async function playIntroNotes(intro, shift) {
+      if (!Array.isArray(intro) || intro.length !== 3) return;
+
+      await context.resume();
+
+      const startTime = context.currentTime + 0.05;
+      const interval = 0.65; // 音と音の間隔
+      const duration = 0.5;  // 1音の長さ
+
+      intro.forEach((note, index) => {
+        const midi = noteToMidi(note);
+        if (midi === null) return;
+
+        const oscillator = context.createOscillator();
+        oscillator.type = "sine";
+        oscillator.frequency.value = midiToFrequency(midi + shift);
+        oscillator.connect(context.destination);
+
+        const noteStart = startTime + index * interval;
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + duration);
+      });
     }
 
     function toggleList() {
