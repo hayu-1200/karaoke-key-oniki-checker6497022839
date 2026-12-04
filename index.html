@@ -75,13 +75,13 @@
     <div>
       <h3>オク下込み音域</h3>
       最低音: <input id="lowLow" placeholder="例: C4" /><br>
-      最高音: <input id="lowHigh" placeholder="例: B#4" />
+      最高音: <input id="lowHigh" placeholder="例: A#4" />
     </div>
     <div>
       <h3>歌い出し</h3>
-      <select id="introNote1" class="note-select"><option value="">未登録</option></select>
-      <select id="introNote2" class="note-select"><option value="">未登録</option></select>
-      <select id="introNote3" class="note-select"><option value="">未登録</option></select>
+      <select id="introNote1" class="note-select"><option value="">－</option></select>
+      <select id="introNote2" class="note-select"><option value="">－</option></select>
+      <select id="introNote3" class="note-select"><option value="">－</option></select>
     </div>
     <button onclick="addSong()">曲を登録</button>
   </section>
@@ -375,7 +375,7 @@
               <select id="introKeyShift" class="note-select">
                 ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
                   const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
-                  return `<option value="${shift}">${label}</option>`;
+                  return `<option value="${shift}" ${shift === 0 ? "selected" : ""}>${label}</option>`;
                 }).join("")}
               </select>
               <button id="playIntroButton">▶ 再生</button>
