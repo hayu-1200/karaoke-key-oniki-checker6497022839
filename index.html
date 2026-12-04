@@ -15,6 +15,12 @@
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
     .hidden { display: none; }
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
+    .intro-key-label { font-size: 20px; }
+    .intro-play-row { display: flex; align-items: center; gap: 5px; }
+
+.intro-play-row h3 {
+  margin: 5px;
+}
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
     input[type="file"]::file-selector-button { font-size: 25px; padding: 12px 20px; margin-right: 12px; cursor: pointer; }
   </style>
@@ -362,17 +368,18 @@
         <p>通常音域：${calcKey({lowLow: song.normalLow, lowHigh: song.normalHigh}, easyMinNote, easyMaxNote)}</p>
         <p>オク下込み音域：${calcKey(song, easyMinNote, easyMaxNote)}</p>
         <div style="margin-top: 20px;">
-          <h3>歌い出し試聴</h3>
           ${hasIntro ? `
-            <p>登録音：${intro.join(" → ")}</p>
-            <label for="introKeyShift">試聴するキー（原曲キーからの変更）</label>
-            <select id="introKeyShift" class="note-select">
-              ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
-                const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
-                return `<option value="${shift}">${label}</option>`;
-              }).join("")}
-            </select>
-            <button id="playIntroButton">▶ 再生</button>
+            <div class="intro-play-row">
+              <h3>歌い出し</h3>
+              <label for="introKeyShift" class="intro-key-label">試聴するキー</label>
+              <select id="introKeyShift" class="note-select">
+                ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
+                  const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
+                  return `<option value="${shift}">${label}</option>`;
+                }).join("")}
+              </select>
+              <button id="playIntroButton">▶ 再生</button>
+            </div>
           ` : `<p>歌い出しは登録されていません。</p>`}
         </div>
         <textarea style="font-size: 25px; width:100%;" id="memo-${song.title}" maxlength="100" rows="4"
