@@ -6,6 +6,7 @@
   <title>カラオケキー音域チェッカー</title>
   <style>
     body { font-family: sans-serif; font-size: 20px; margin: 25px; }
+    h2 { background-color: #333; color: white; padding: 8px; padding-left: 25px; border-radius: 9px; }
     input { font-size:25px; width: 50%; }
     section { margin-bottom: 65px; }
     label, select, input, button { font-size: 30px; margin: 5px; }
@@ -16,18 +17,18 @@
     .hidden { display: none; }
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
     .intro-play-row { display: flex; align-items: center; gap: 30px; }
-    .intro-play-row p { font-size: 20px; font-weight: normal; margin: 5px; }
+    .intro-play-row p { font-size: 27px; font-weight: normal; margin: 5px; }
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
     input[type="file"]::file-selector-button { font-size: 25px; padding: 12px 20px; margin-right: 12px; cursor: pointer; }
   </style>
 </head>
   
 <body>
-  <h1>カラオケ音域アプリ</h1>
+  <h1>カラオケキー音域チェッカー</h1>
 
   <!-- ① 自分の音域を登録 -->
   <section id="section-range">
-    <h2>① 自分の音域を登録</h2>
+    <h2>自分の音域を登録</h2>
     <div class="gender-buttons">
       <button onclick="setPreset('male')">男性</button>
       <button onclick="setPreset('female')">女性</button>
@@ -46,13 +47,12 @@
       最高音:
       <select id="hardMax" class="note-select"></select>
     </div>
-<div style="margin-top: 25px;" id="noteButtons"></div>
-
+    <div style="margin-top: 25px;" id="noteButtons"></div>
   </section>
 
   <!-- ② 曲データを登録 -->
   <section id="section-register">
-    <h2>② 曲のデータを登録</h2>
+    <h2>曲のデータを登録</h2>
     <div>
       曲名: <input id="title" /><br>
       フリガナ: <input id="furigana"><br>
@@ -84,7 +84,7 @@
 
   <!-- ③ 曲の検索 -->
   <section id="section-search">
-    <h2>③ 登録された曲の検索</h2>
+    <h2>登録された曲の検索</h2>
     検索: <input id="search" oninput="filterSongs()" />
     <div class="toggle-button" onclick="toggleList()">リスト▼</div>
     <div id="songListContainer" class="hidden">
@@ -99,13 +99,13 @@
 
   <!-- ④ おすすめキー表示 -->
   <section id="section-key">
-    <h2>④ おすすめキー表示</h2>
+    <h2>おすすめキー表示</h2>
     <div id="recommendedKeys"></div>
   </section>
 
   <!-- ⑤ バックアップ・復元 -->
   <section id="section-backup">
-    <h2>⑤ バックアップ・復元</h2>
+    <h2>バックアップ・復元</h2>
     <button onclick="backupData()">バックアップを保存</button>
     <div>
       <p>バックアップファイルから復元</p>
@@ -366,7 +366,7 @@
         <div style="margin-top: 5px;">
           ${hasIntro ? `
             <div class="intro-play-row">
-              <p>歌い出し</p>
+              <p>♪歌い出し</p>
               <select id="introKeyShift" class="note-select">
                 ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
                   const label = shift === 0 ? "±0" : (shift > 0 ? `+${shift}` : `−${Math.abs(shift)}`);
