@@ -15,12 +15,8 @@
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
     .hidden { display: none; }
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
-    .intro-key-label { font-size: 20px; }
-    .intro-play-row { display: flex; align-items: center; gap: 5px; }
-
-.intro-play-row h3 {
-  margin: 5px;
-}
+    .intro-play-row { display: flex; align-items: center; gap: 30px; }
+    .intro-play-row p { font-size: 20px; font-weight: normal; margin: 5px; }
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
     input[type="file"]::file-selector-button { font-size: 25px; padding: 12px 20px; margin-right: 12px; cursor: pointer; }
   </style>
@@ -77,11 +73,11 @@
       最低音: <input id="lowLow" placeholder="例: C4" /><br>
       最高音: <input id="lowHigh" placeholder="例: A#4" />
     </div>
-    <div>
+    <div style="margin-bottom: 35px;">
       <h3>歌い出し</h3>
-      <select id="introNote1" class="note-select"><option value="">－</option></select>
-      <select id="introNote2" class="note-select"><option value="">－</option></select>
-      <select id="introNote3" class="note-select"><option value="">－</option></select>
+      <select id="introNote1" class="note-select"><option value="">---</option></select>
+      <select id="introNote2" class="note-select"><option value="">---</option></select>
+      <select id="introNote3" class="note-select"><option value="">---</option></select>
     </div>
     <button onclick="addSong()">曲を登録</button>
   </section>
@@ -367,14 +363,13 @@
         <p><b>${song.title}</b> のおすすめキー</p>
         <p>通常音域：${calcKey({lowLow: song.normalLow, lowHigh: song.normalHigh}, easyMinNote, easyMaxNote)}</p>
         <p>オク下込み音域：${calcKey(song, easyMinNote, easyMaxNote)}</p>
-        <div style="margin-top: 20px;">
+        <div style="margin-top: 5px;">
           ${hasIntro ? `
             <div class="intro-play-row">
-              <h3>歌い出し</h3>
-              <label for="introKeyShift" class="intro-key-label">試聴するキー</label>
+              <p>歌い出し</p>
               <select id="introKeyShift" class="note-select">
                 ${Array.from({length: 13}, (_, i) => i - 6).map(shift => {
-                  const label = shift === 0 ? "原曲キー（±0）" : (shift > 0 ? `＋${shift}` : `−${Math.abs(shift)}`);
+                  const label = shift === 0 ? "±0" : (shift > 0 ? `+${shift}` : `−${Math.abs(shift)}`);
                   return `<option value="${shift}" ${shift === 0 ? "selected" : ""}>${label}</option>`;
                 }).join("")}
               </select>
