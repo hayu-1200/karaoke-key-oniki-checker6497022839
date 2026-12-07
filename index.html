@@ -18,7 +18,7 @@
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
     .search-row { font-size: 26px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
     .search-row input { width: 180px; flex: 1; min-width: 100px; }
-    .search-row button { font-size: 16px; padding: 5px 8px; margin: 2px; white-space: nowrap; }
+    .search-row button { font-size: 26px; padding: 5px 8px; margin: 2px; white-space: nowrap; }
     input[type="checkbox"] { width: auto; margin: 1px; vertical-align: middle; cursor: pointer; }
     .intro-play-row { display: flex; align-items: center; gap: 30px; }
     .intro-play-row p { font-size: 27px; font-weight: normal; margin: 5px; }
@@ -488,8 +488,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
 
+      const today = new Date();
+      const date =
+        today.getFullYear() +
+        String(today.getMonth() + 1).padStart(2, "0") +
+        String(today.getDate()).padStart(2, "0");
+
       a.href = url;
-      a.download = "karaoke-backup.json";
+      a.download = `karaoke-backup${date}.json`;
       a.click();
 
       URL.revokeObjectURL(url);
