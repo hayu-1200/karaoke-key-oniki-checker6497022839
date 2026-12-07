@@ -16,6 +16,10 @@
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
     .hidden { display: none; }
     .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
+    .search-row { font-size: 26px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .search-row input { width: 180px; flex: 1; min-width: 100px; }
+    .search-row button { font-size: 16px; padding: 5px 8px; margin: 2px; white-space: nowrap; }
+    input[type="checkbox"] { width: auto; margin: 1px; vertical-align: middle; cursor: pointer; }
     .intro-play-row { display: flex; align-items: center; gap: 30px; }
     .intro-play-row p { font-size: 27px; font-weight: normal; margin: 5px; }
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
@@ -85,12 +89,16 @@
   <!-- ③ 曲の検索 -->
   <section id="section-search">
     <h2>登録された曲の検索</h2>
-    検索: <input id="search" oninput="filterSongs()" />
+    <div class="search-row">
+      検索： <input id="search" oninput="filterSongs()" />
+      <button onclick="toggleFavoriteFilter()" id="favoriteFilterButton"> フィルター：OFF </button>
+      <button onclick="clearFavorites()"> 全解除 </button>
+</div>
     <div class="toggle-button" onclick="toggleList()">リスト▼</div>
     <div id="songListContainer" class="hidden">
       <table id="songList">
         <thead>
-          <tr><th>曲名</th><th>作曲者</th><th>タグ</th><th>音域</th><th>歌い出し</th><th>削除</th></tr>
+          <tr><th>　</th><th>曲名</th><th>作曲者</th><th>タグ</th><th>音域</th><th>歌い出し</th><th>削除</th></tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -239,6 +247,7 @@
       }
 
       const song = {
+        isFavorite: false,
         title: title.value.trim(),
         furigana: furigana.value.trim(),
         composer: composer.value.trim(),
@@ -288,28 +297,64 @@
       const bKey = normalize(b.furigana || b.title);
       return aKey.localeCompare(bKey, 'ja');
     }
-
+    
+    let showFavoritesOnly = false;
+    
     function filterSongs() {
       const query = search.value.trim().toLowerCase();
       const tbody = document.querySelector("#songList tbody");
       tbody.innerHTML = "";
-      getSongs().sort(songSort).forEach((s, i) => {
-        const keywords = [s.title, s.composer, ...s.tags].join(" ").toLowerCase();
-        if (query && !keywords.includes(query)) return;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${s.title}</td>
-          <td>${s.composer}</td>
-          <td>${s.tags.join(", ")}</td>
-          <td>${s.normalLow} ( ${s.lowLow} ) - ${s.normalHigh} ( ${s.lowHigh} )</td>
-          <td>${(s.introNotes || []).join(" → ") || "—"}</td>
-          <td><button onclick="deleteSong('${s.title}')">削除</button></td>`;
-        tr.onclick = e => {
-          if (e.target.tagName === "BUTTON") return;
-          showRecommended(s);
-        };
-        tbody.appendChild(tr);
-      });
+      const songs = getSongs();
+      songs.map((song, index) => ({ song, index }))
+        .sort((a, b) => songSort(a.song, b.song))
+        .forEach(({ song: s, index }) => {
+          if (showFavoritesOnly && s.isFavorite !== true) return;
+          const keywords = [s.title, s.composer, ...(s.tags || [])]
+            .join(" ").toLowerCase();
+          if (query && !keywords.includes(query)) return;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><input type="checkbox" ${s.isFavorite === true ? "checked" : ""} onchange="toggleFavorite(${index}, this.checked)" ></td>
+            <td>${s.title}</td>
+            <td>${s.composer}</td>
+            <td>${(s.tags || []).join(", ")}</td>
+            <td>${s.normalLow} ( ${s.lowLow} ) - ${s.normalHigh} ( ${s.lowHigh} )</td>
+            <td>${(s.introNotes || []).join(" → ") || "—"}</td>
+            <td><button onclick="deleteSong('${s.title}')">削除</button></td>
+          `;
+          tr.onclick = e => {
+            if (e.target.tagName === "BUTTON" || e.target.type === "checkbox") return;
+            showRecommended(s);
+          };
+          tbody.appendChild(tr);
+        });
+    }
+
+    // チェック状態を変更する
+    function toggleFavorite(index, checked) {
+      const songs = getSongs();
+      songs[index].isFavorite = checked;
+      saveSongs(songs);
+      filterSongs();
+    }
+
+    // チェックした曲だけ表示するON/OFF
+    function toggleFavoriteFilter() {
+      showFavoritesOnly = !showFavoritesOnly;
+      document.getElementById("favoriteFilterButton").textContent =
+        showFavoritesOnly
+          ? "フィルター：ON"
+          : "フィルター：OFF";
+      filterSongs();
+    }
+
+    // チェックをすべて解除する
+    function clearFavorites() {
+      if (!confirm("すべてのチェックを解除しますか？")) return;
+      const songs = getSongs();
+      songs.forEach(song => { song.isFavorite = false; });
+      saveSongs(songs);
+      filterSongs();
     }
 
     function deleteSong(title) {
