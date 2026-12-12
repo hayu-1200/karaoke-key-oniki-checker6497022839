@@ -22,6 +22,7 @@
     input[type="checkbox"] { width: auto; margin: 1px; vertical-align: middle; cursor: pointer; }
     .intro-play-row { display: flex; align-items: center; gap: 30px; }
     .intro-play-row p { font-size: 27px; font-weight: normal; margin: 5px; }
+    .intro-lyrics { font-size: 27px; }
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
     input[type="file"]::file-selector-button { font-size: 25px; padding: 12px 20px; margin-right: 12px; cursor: pointer; }
   </style>
@@ -81,7 +82,8 @@
       <h3>歌い出し</h3>
       <select id="introNote1" class="note-select"><option value="">---</option></select>
       <select id="introNote2" class="note-select"><option value="">---</option></select>
-      <select id="introNote3" class="note-select"><option value="">---</option></select>
+      <select id="introNote3" class="note-select"><option value="">---</option></select></br>
+      歌詞: <input id="introLyrics" maxlength="100" placeholder="う/た/い/出しの歌詞を入力" />
     </div>
     <button onclick="addSong()">曲を登録</button>
   </section>
@@ -257,6 +259,7 @@
         lowLow: lowLow.value.trim(),
         lowHigh: lowHigh.value.trim(),
         introNotes: selectedIntroNotes,
+        introLyrics: document.getElementById("introLyrics").value.trim(),
         memo: ""
       };
       const songs = getSongs();
@@ -272,6 +275,7 @@
       document.getElementById("introNote1").value = "";
       document.getElementById("introNote2").value = "";
       document.getElementById("introNote3").value = "";
+      document.getElementById("introLyrics").value = "";
     }
 
     function saveSongs(songs) {
@@ -403,6 +407,7 @@
       const easyMaxNote = easyMax.value;
       const intro = song.introNotes || [];
       const hasIntro = intro.length === 3;
+      const introLyrics = song.introLyrics || "";
 
       const result = `
         <p><b>${song.title}</b> のおすすめキー</p>
@@ -419,6 +424,7 @@
                 }).join("")}
               </select>
               <button id="playIntroButton">▶ 再生</button>
+              ${introLyrics ? `<span class="intro-lyrics">${introLyrics}</span>` : ""}
             </div>
           ` : `<p>歌い出しは登録されていません。</p>`}
         </div>
