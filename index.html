@@ -3,28 +3,56 @@
   
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>カラオケキー音域チェッカー</title>
   <style>
     body { font-family: sans-serif; font-size: 20px; margin: 25px; }
-    h2 { background-color: #333; color: white; padding: 8px; padding-left: 25px; border-radius: 9px; }
-    input { font-size:25px; width: 50%; }
     section { margin-bottom: 65px; }
-    label, select, input, button { font-size: 30px; margin: 5px; }
+    h2 { background-color: #333; color: white; padding: 8px; padding-left: 25px; border-radius: 9px; }
+    input { font-size:25px; width: 50%; margin: 5px; }
+    label, select, button { font-size: 30px; margin: 5px; }
+    .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
     .note-select { width: 140px; }
-    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-    th, td { border: 1px solid #ccc; padding: 5px; text-align: left; }
+    .blank-top { margin-top: 30px; }
+    .search-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .search-row input { width: 180px; flex: 1; min-width: 100px; }
+    .search-row button { padding: 5px 8px; margin: 2px; white-space: nowrap; }
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
     .hidden { display: none; }
-    .gender-buttons button { margin-left: 45px;  margin-right: -20px; }
-    .search-row { font-size: 26px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-    .search-row input { width: 180px; flex: 1; min-width: 100px; }
-    .search-row button { font-size: 26px; padding: 5px 8px; margin: 2px; white-space: nowrap; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 5px; text-align: left; }
     input[type="checkbox"] { width: auto; margin: 1px; vertical-align: middle; cursor: pointer; }
     .intro-play-row { display: flex; align-items: center; gap: 30px; flex-wrap: nowrap; }
-    .intro-play-row p { font-size: 27px; font-weight: normal; margin: 5px; }
-    .intro-lyrics { font-size: 27px; white-space: nowrap; overflow: hidden; flex: 1; min-width: 0; }
+    .intro-play-row p { margin: 5px; }
+    .intro-lyrics { white-space: nowrap; overflow: hidden; flex: 1; min-width: 0; }
+    textarea { font-size: 25px; width:100%; }
     input[type="file"] { font-size: 24px; width: 70%; max-width: 70%; }
     input[type="file"]::file-selector-button { font-size: 25px; padding: 12px 20px; margin-right: 12px; cursor: pointer; }
+
+  @media screen and (max-width: 600px) {
+    body { font-size: 13px; margin: 10px; }
+    h1 { font-size: 19px; }
+    h2 { font-size: 16px; padding: 3px; padding-left: 11px; border-radius: 4px; }
+    h3 { font-size: 15px; margin-bottom: 9px; }
+    section { margin-bottom: 35px; }
+    input { font-size: 16px; transform: scale(calc(15/16)); margin: 0.5px; }
+    label, select, button { font-size: 13px; margin: 2px; }
+    .gender-buttons button { margin-left: 20px;  margin-right: -11px; }
+    .note-select { width: 70px; }
+    .blank-top { margin-top: 15px; }
+    .search-row { gap: 1px; }
+    .search-row input { width: 75px; min-width: 50px; }
+    .search-row button { padding: 2px 6px; margin: 0.7px; }
+    table { margin-top: 4px; }
+    th, td { font-size: 10px; border: 0.7px; padding: 2.5px; }
+    input[type="checkbox"] { margin: 0.4px; }
+    .intro-play-row { gap: 13px; }
+    .intro-play-row p { margin: 2px; }
+    textarea { box-sizing: border-box; font-size: 16px; transform: scale(0.75); transform-origin: top left;
+              width: 500px; margin-top: 5px; margin-right: -110px; }
+    input[type="file"] { font-size: 11px; width: 74%; max-width: 74%; }
+    input[type="file"]::file-selector-button { font-size: 13px; padding: medium; }
+  }
   </style>
 </head>
   
@@ -52,7 +80,7 @@
       最高音:
       <select id="hardMax" class="note-select"></select>
     </div>
-    <div style="margin-top: 25px;" id="noteButtons"></div>
+    <div class="blank-top" id="noteButtons"></div>
   </section>
 
   <!-- ② 曲データを登録 -->
@@ -78,14 +106,14 @@
       最低音: <input id="lowLow" placeholder="例: C4" /><br>
       最高音: <input id="lowHigh" placeholder="例: A#4" />
     </div>
-    <div style="margin-bottom: 35px;">
-      <h3>歌い出し</h3>
-      <select id="introNote1" class="note-select"><option value="">---</option></select>
-      <select id="introNote2" class="note-select"><option value="">---</option></select>
-      <select id="introNote3" class="note-select"><option value="">---</option></select></br>
-      歌詞: <input id="introLyrics" maxlength="100" placeholder="う/た/い/出しの歌詞を入力" />
+    <h3>歌い出し</h3>
+    <select id="introNote1" class="note-select"><option value="">---</option></select>
+    <select id="introNote2" class="note-select"><option value="">---</option></select>
+    <select id="introNote3" class="note-select"><option value="">---</option></select></br>
+    歌詞: <input id="introLyrics" maxlength="100" placeholder="う/た/い/出しの歌詞を入力" />
+    <div class="blank-top">
+      <button onclick="addSong()">曲を登録</button>
     </div>
-    <button onclick="addSong()">曲を登録</button>
   </section>
 
   <!-- ③ 曲の検索 -->
@@ -428,7 +456,7 @@
             </div>
           ` : `<p>歌い出しは登録されていません。</p>`}
         </div>
-        <textarea style="font-size: 25px; width:100%;" id="memo-${song.title}" maxlength="100" rows="4"
+        <textarea id="memo-${song.title}" maxlength="100" rows="4"
             onchange="saveMemo('${song.title}')" placeholder="メモを入力" >${song.memo || ""}</textarea>
       `;
       recommendedKeys.innerHTML = result;
