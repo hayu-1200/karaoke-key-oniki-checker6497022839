@@ -21,6 +21,11 @@
     .search-row input { width: 180px; flex: 1; min-width: 100px; }
     .search-row button { padding: 5px 8px; margin: 2px; white-space: nowrap; }
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
+    #selectedSongDisplay { margin-top: 8px; padding: 8px 10px; border-left: 4px solid #16a34a;
+                          background: #f0fdf4; white-space: pre-line; } 
+    #selectedSongDisplay.hidden { display: none; }
+    #songList tbody tr.selected-song { background-color: #e8f5e9; }
+    #songList tbody tr { cursor: pointer; }
     .hidden { display: none; }
     table { border-collapse: collapse; width: 100%; margin-top: 10px; }
     th, td { border: 1px solid #ccc; padding: 5px; text-align: left; }
@@ -50,6 +55,7 @@
     .search-row { gap: 1px; }
     .search-row input { width: 75px; min-width: 50px; }
     .search-row button { padding: 2px 6px; margin: 0.7px; }
+    #selectedSongDisplay { padding: 6px 8px; font-size: 12px; }
     table { margin-top: 4px; }
     th, td { font-size: 10px; border: 0.7px solid #ddd; padding: 2.5px; }
     input[type="checkbox"] { margin: 0px; }
@@ -133,8 +139,8 @@
       検索: <input id="search" oninput="filterSongs()" />
       <button onclick="toggleFavoriteFilter()" id="favoriteFilterButton"> フィルター：OFF </button>
       <button onclick="clearFavorites()"> 全解除 </button>
-</div>
-    <div class="toggle-button" onclick="toggleList()">リスト▼</div>
+    </div>
+    <div class="toggle-button" id="listToggle" onclick="toggleList()">リスト▼</div>
     <div id="songListContainer" class="hidden">
       <table id="songList">
         <thead>
@@ -143,6 +149,7 @@
         <tbody></tbody>
       </table>
     </div>
+    <div id="selectedSongDisplay" class="hidden"></div>
   </section>
 
   <!-- ④ おすすめキー表示 -->
@@ -329,7 +336,21 @@
     }
 
     function getSongs() {
-      return JSON.parse(localStorage.getItem("songs") || "[]");
+      const songs = JSON.parse(localStorage.getItem("songs") || "[]");
+      let changed = false;
+
+      // 以前に登録した曲にも、選択状態を管理するためのIDを付ける
+      songs.forEach(song => {
+        if (!song.id) {
+          song.id = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `song-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          changed = true;
+        }
+      });
+
+      if (changed) saveSongs(songs);
+      return songs;
     }
 
     // 並び順
@@ -341,6 +362,21 @@
     }
     
     let showFavoritesOnly = false;
+    let selectedSongId = null;
+
+    function updateSelectedSongDisplay(song) {
+      const display = document.getElementById("selectedSongDisplay");
+      if (!song) {
+        display.textContent = "";
+        display.classList.add("hidden");
+        return;
+      }
+      display.textContent =
+        `選択中の曲：${song.title}\n` +
+        `　　作曲者：${song.composer || "未登録"}\n` +
+        `　　　タグ：${(song.tags || []).join(", ") || "なし"}`;
+      display.classList.remove("hidden");
+    }
     
     function filterSongs() {
       const query = search.value.trim().toLowerCase();
@@ -355,6 +391,8 @@
             .join(" ").toLowerCase();
           if (query && !keywords.includes(query)) return;
           const tr = document.createElement("tr");
+          tr.id = `song-row-${s.id}`;
+          if (s.id === selectedSongId) tr.classList.add("selected-song");
           tr.innerHTML = `
             <td><input type="checkbox" ${s.isFavorite === true ? "checked" : ""} onchange="toggleFavorite(${index}, this.checked)" ></td>
             <td>${s.title}</td>
@@ -366,7 +404,12 @@
           `;
           tr.onclick = e => {
             if (e.target.tagName === "BUTTON" || e.target.type === "checkbox") return;
+            selectedSongId = s.id;
             showRecommended(s);
+            updateSelectedSongDisplay(s);
+            filterSongs();
+            songListContainer.classList.add("hidden");
+            document.getElementById("listToggle").textContent = "リスト▼";
           };
           tbody.appendChild(tr);
         });
@@ -406,6 +449,13 @@
       let songs = getSongs();
       songs = songs.filter(song => song.title !== title);
       saveSongs(songs);
+
+      if (selectedSongId && !songs.some(song => song.id === selectedSongId)) {
+        selectedSongId = null;
+        recommendedKeys.innerHTML = "";
+        updateSelectedSongDisplay(null);
+      }
+
       filterSongs();
     }
 
@@ -505,7 +555,29 @@
     }
 
     function toggleList() {
-      songListContainer.classList.toggle("hidden");
+      const isOpening = songListContainer.classList.contains("hidden");
+
+      if (isOpening) {
+        songListContainer.classList.remove("hidden");
+        document.getElementById("listToggle").textContent = "リスト▲";
+
+        // リストが表示された後、選択中の曲を画面の中央付近へ移動する
+        requestAnimationFrame(() => {
+          const selectedRow = selectedSongId
+            ? document.getElementById(`song-row-${selectedSongId}`)
+            : null;
+
+          if (selectedRow) {
+            selectedRow.scrollIntoView({
+              behavior: "smooth",
+              block: "center"
+            });
+          }
+        });
+      } else {
+        songListContainer.classList.add("hidden");
+        document.getElementById("listToggle").textContent = "リスト▼";
+      }
     }
 
     loadRange();
@@ -513,6 +585,7 @@
 
     window.onload = function() {
       songListContainer.classList.add("hidden");
+      document.getElementById("listToggle").textContent = "リスト▼";
     }
 
     // バックアップを保存する
