@@ -18,13 +18,16 @@
     .register-fields label { display: flex; align-items: center; justify-content: space-between; gap: 1px; margin: 0; }
     .register-fields input { width: 400px; max-width: 83%; box-sizing: border-box; margin: 1px; }
     .search-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-    .search-row input { width: 180px; flex: 1; min-width: 100px; }
+    .search-input-wrapper { position: relative; width: 180px; flex: 1; min-width: 100px; }
+    .search-input-wrapper input { width: 100%; box-sizing: border-box; padding-right: 35px; }
     .search-row button { padding: 5px 8px; margin: 2px; white-space: nowrap; }
+    .clear-search { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 20px;
+                   padding: 0 6px; margin: 0; border: none; background: transparent; color: #888; }
     .toggle-button { cursor: pointer; color: blue; text-decoration: underline; }
     #selectedSongDisplay { margin-top: 8px; padding: 8px 10px; border-left: 4px solid #16a34a;
                           background: #f0fdf4; white-space: pre-line; } 
     #selectedSongDisplay.hidden { display: none; }
-    #songList tbody tr.selected-song { background-color: #e8f5e9; }
+    #songList tbody tr.selected-song { background-color: #f0fdf4; }
     #songList tbody tr { cursor: pointer; }
     .hidden { display: none; }
     table { border-collapse: collapse; width: 100%; margin-top: 10px; }
@@ -53,8 +56,10 @@
     .register-fields label { display: flex; align-items: center; justify-content: space-between; gap: 1px; margin: 0; }
     .register-fields input { width: 400px; max-width: 83%; box-sizing: border-box; margin: 1px; }
     .search-row { gap: 1px; }
-    .search-row input { width: 75px; min-width: 50px; }
+    .search-input-wrapper { width: 75px; min-width: 50px; }
+    .search-input-wrapper input { padding-right: 22px; }
     .search-row button { padding: 2px 6px; margin: 0.7px; }
+    .clear-search { right: 6px; top: 48%; font-size: 13px; padding: 0 4px; }
     #selectedSongDisplay { padding: 6px 8px; font-size: 12px; }
     table { margin-top: 4px; }
     th, td { font-size: 10px; border: 0.7px solid #ddd; padding: 2.5px; }
@@ -136,7 +141,11 @@
   <section id="section-search">
     <h2>登録された曲の検索</h2>
     <div class="search-row">
-      検索: <input id="search" oninput="filterSongs()" />
+      検索:
+      <div class="search-input-wrapper">
+        <input id="search" oninput="filterSongs()" />
+        <button class="clear-search" onclick="clearSearch()">✖︎</button>
+      </div>
       <button onclick="toggleFavoriteFilter()" id="favoriteFilterButton"> フィルター：OFF </button>
       <button onclick="clearFavorites()"> 全解除 </button>
     </div>
@@ -376,6 +385,11 @@
         `　　作曲者：${song.composer || "未登録"}\n` +
         `　　　タグ：${(song.tags || []).join(", ") || "なし"}`;
       display.classList.remove("hidden");
+    }
+
+    function clearSearch() {
+      document.getElementById("search").value = "";
+      filterSongs();
     }
     
     function filterSongs() {
